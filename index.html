@@ -195,6 +195,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <div class="row" style="margin-bottom:2px"><div class="glabel" id="gLabel"></div><button class="link" id="gRen">Renommer</button></div>
       <div class="send" id="gRenRow" hidden style="margin:4px 0 8px"><input id="gRenIn" maxlength="30" placeholder="Nouveau nom"><button class="b-ghost" id="gRenOk" style="background:var(--teal);color:#fff;border:0">OK</button></div>
       <div class="row" style="margin-bottom:6px"><div><span class="hint" style="margin:0">Code du groupe</span><div class="code" id="gCode"></div></div><button class="link" id="gShare">Inviter</button></div>
+      <p class="hint" id="gOwner" style="margin:0 0 6px" hidden>Tu es le créateur de ce groupe.</p>
       <ul class="glist" id="gList"></ul>
       <p class="hint" id="gStat"></p>
     </div>
@@ -279,6 +280,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
         <label class="chk"><input type="checkbox" id="sosShare" checked>Prévenir mon groupe quand j'ouvre le SOS</label>
         <label class="chk"><input type="checkbox" id="ckShare" checked>Annoncer au groupe quand je valide ma journée</label>
         <button class="b-ghost" id="gLeave" style="width:100%">Quitter le groupe affiché</button>
+        <button class="b-ghost" id="gDel" style="width:100%;color:var(--coral)" hidden>Supprimer le groupe affiché pour tout le monde</button>
         <h3>Recommencer</h3>
       </div>
       <button class="b-ghost" id="bReset" style="width:100%;margin-top:8px;color:var(--coral)">Tout effacer et recommencer</button>
@@ -312,6 +314,13 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   </ul>
   <button class="b-sos" id="sosOk" style="width:100%">C'est passé, j'ai tenu</button>
   <button class="b-ghost" id="sosNo" style="width:100%;margin-top:8px;color:#fff4e6;border-color:rgba(255,255,255,.3)">Fermer</button>
+</div></div>
+
+<div class="ov" id="ovDel"><div class="sheet">
+  <h3>Supprimer ce groupe ?</h3>
+  <p style="margin:0 0 14px" id="delTxt">Le classement et toute la discussion seront effacés pour tous les membres. C'est définitif.</p>
+  <button class="b-sos" id="delOk" style="width:100%">Oui, supprimer pour tout le monde</button>
+  <button class="b-ghost" id="delNo" style="width:100%;margin-top:8px">Annuler</button>
 </div></div>
 
 <div class="ov" id="ovReset"><div class="sheet">
@@ -620,7 +629,7 @@ $('bImp').onclick=()=>{let o=null;try{o=norm(JSON.parse($('impTxt').value.trim()
 const FB={key:'AIzaSyA8Rm8QBG4N_LYDRP6Ll2h1qkczeGtsaik',db:'https://tiens-bon-7d290-default-rtdb.europe-west1.firebasedatabase.app'};
 const QUICK=["Je galère, envoyez de la force","Encore un jour de tenu","Courage les gars","Qui a validé sa journée ?","On lâche rien"];
 const kv={get:k=>{try{return (N&&N.getItem?N.getItem(k):localStorage.getItem(k))||''}catch(e){return ''}},set:(k,v)=>{try{N&&N.setItem?N.setItem(k,v||''):localStorage.setItem(k,v||'')}catch(e){}}};
-const G={codes:(kv.get('g_codes')||kv.get('g_code')).split(',').filter(Boolean),labels:(()=>{try{return JSON.parse(kv.get('g_labels')||'{}')}catch(e){return {}}})(),adding:false,code:kv.get('g_code'),name:kv.get('g_name'),uid:kv.get('g_uid'),rt:kv.get('g_rt'),tok:'',exp:0,mem:{v:{}},msg:{v:{}},live:false,firstChat:true};
+const G={codes:(kv.get('g_codes')||kv.get('g_code')).split(',').filter(Boolean),labels:(()=>{try{return JSON.parse(kv.get('g_labels')||'{}')}catch(e){return {}}})(),adding:false,owner:{},code:kv.get('g_code'),name:kv.get('g_name'),uid:kv.get('g_uid'),rt:kv.get('g_rt'),tok:'',exp:0,mem:{v:{}},msg:{v:{}},live:false,firstChat:true};
 let netSeq=0;const netCbs={};
 window.__netCb=(id,code,body)=>{const f=netCbs[id];delete netCbs[id];if(f)f(code,body)};
 function http(method,url,body,ctype){return new Promise(res=>{
@@ -690,7 +699,8 @@ function applyEv(h,ev,path,data){const segs=String(path||'/').split('/').filter(
   else if(data&&typeof data==='object')for(const k in data)setPath(h,segs.concat(k.split('/').filter(Boolean)),data[k]);}
 window.__sse=(id,ev,data)=>{
   const s=ST[id];if(!s)return;
-  if(ev==='put'||ev==='patch'){let j;try{j=JSON.parse(data)}catch(e){return}applyEv(s.h,ev,j.path,j.data);s.cb();gStatus('')}
+  if(ev==='put'||ev==='patch'){let j;try{j=JSON.parse(data)}catch(e){return}applyEv(s.h,ev,j.path,j.data);s.cb();gStatus('');
+    if(s.kind==='mem'){if(s.loaded&&!Object.keys(G.mem.v||{}).length)gCheck(G.code);s.loaded=true}}
   else if(ev==='closed'||ev==='error'||ev==='cancel'||ev==='auth_revoked'){
     delete ST[id];if(ev==='auth_revoked')G.tok='';
     if(s.want&&G.live)setTimeout(()=>gOpen(s.kind),ev==='auth_revoked'?200:5000);
@@ -713,7 +723,32 @@ async function gOpen(kind){
   }catch(e){gErr(e);setTimeout(()=>gOpen(kind),15000)}
 }
 function gClose(){for(const id in ST){ST[id].want=false;sClose(+id);delete ST[id]}}
-function gResume(){if(!G.code)return;G.live=true;gOpen('mem');gOpen('msg');gPublish()}
+function gResume(){if(!G.code)return;G.live=true;gOpen('mem');gOpen('msg');gPublish().then(()=>G.codes.forEach(c=>gCheck(c)))}
+/* créateur du groupe et groupes supprimés */
+async function gCheck(code){
+  if(!code)return;
+  try{
+    const t=await token(),r=await http('GET',dbUrl(`groups/${code}`,t,'&shallow=true'));
+    if(r.code!==200)return;
+    const j=r.json;
+    if(!j||j.closed){gDrop(code,true);return}
+    let owner=typeof j.owner==='string'?j.owner:null;
+    if(j.owner&&!owner){const r2=await http('GET',dbUrl(`groups/${code}/owner`,t));owner=typeof r2.json==='string'?r2.json:null}
+    if(!owner&&j.members){const r3=await http('PUT',dbUrl(`groups/${code}/owner`,t),JSON.stringify(G.uid));if(r3.code===200)owner=G.uid}
+    G.owner[code]=owner;if(code===G.code)gOwnerUi();
+  }catch(e){}
+}
+function gOwnerUi(){const me=!!G.code&&G.owner[G.code]===G.uid;$('gDel').hidden=!me;$('gOwner').hidden=!me}
+function gDrop(code,byOwner){
+  if(!G.codes.includes(code))return;
+  const lab=gLabelOf(code);
+  if(code===G.code)gPause();
+  G.codes=G.codes.filter(c=>c!==code);delete G.labels[code];delete G.owner[code];
+  if(code===G.code){G.code=G.codes[0]||'';G.mem.v={};G.msg.v={};G.firstChat=true}
+  G.adding=false;gSaveList();gRender();gOwnerUi();
+  if(G.code&&!document.hidden&&!G.live)gResume();
+  if(byOwner)toast(`« ${lab} » a été supprimé par son créateur.`);
+}
 function gPause(){G.live=false;gClose()}
 
 /* affichage */
@@ -723,7 +758,7 @@ function gRender(){
   $('gTabs').hidden=!has;
   if(has)$('gTabs').innerHTML=G.codes.map(c=>`<button data-c="${esc(c)}" class="${c===G.code&&!G.adding?'on':''}">${esc(gLabelOf(c))}</button>`).join('')+`<button class="add" data-add="1">+ Groupe</button>`;
   if(adding){if(!$('gName').value)$('gName').value=G.name;if(S)drawMtn(Math.floor((Date.now()-S.start)/D));return}
-  $('gLabel').textContent=gLabelOf(G.code);
+  $('gLabel').textContent=gLabelOf(G.code);gOwnerUi();
   $('gCode').textContent=fmtCode(G.code);
   const now=Date.now(),today=dkey(now),mem=G.mem.v||{},sosNow=gSosActive();
   const rows=Object.keys(mem).map(uid=>{const m=mem[uid];if(!m||typeof m.start!=='number')return null;
@@ -804,6 +839,7 @@ async function gEnter(code,isNew){
     G.codes.push(code);const lab=$('gLabelIn').value.trim().slice(0,30);if(lab)G.labels[code]=lab;
     kv.set('g_name',name);gSaveList();
     await gPublish();
+    if(isNew){const r=await http('PUT',dbUrl(`groups/${code}/owner`,t),JSON.stringify(G.uid));if(r.code===200)G.owner[code]=G.uid}
     gRender();gResume();liveUi();
     gPost(isNew?`${name} a créé le groupe. Bienvenue !`:`${name} a rejoint le groupe.`,'info');
     toast(isNew?'Groupe créé. Invite tes potes avec le code.':'Tu as rejoint le groupe.');
@@ -823,6 +859,14 @@ $('gLeave').onclick=async()=>{
   gPause();G.codes=G.codes.filter(c=>c!==code);delete G.labels[code];G.code=G.codes[0]||'';G.adding=false;
   G.mem.v={};G.msg.v={};G.firstChat=true;gSaveList();gRender();if(G.code&&!document.hidden)gResume();
   toast(`Tu as quitté « ${lab} ».`)};
+$('gDel').onclick=()=>{if(!G.code)return;$('delTxt').textContent=`« ${gLabelOf(G.code)} » : le classement et toute la discussion seront effacés pour tous les membres. C'est définitif.`;open('ovDel')};
+$('delNo').onclick=()=>close('ovDel');
+$('delOk').onclick=async()=>{
+  const code=G.code,lab=gLabelOf(code);close('ovDel');if(!code)return;
+  try{const t=await token();const r=await http('PUT',dbUrl(`groups/${code}`,t),JSON.stringify({owner:G.uid,closed:true,closedAt:Date.now()}));
+    if(r.code===200){gDrop(code,false);toast(`« ${lab} » a été supprimé pour tout le monde.`)}
+    else toast(`Suppression refusée (${r.code}). Vérifie que les nouvelles règles Firebase sont publiées.`)}
+  catch(e){toast('Pas de réseau : groupe non supprimé.')}};
 $('quick').innerHTML=QUICK.map(q=>`<button>${esc(q)}</button>`).join('');
 $('quick').onclick=async e=>{const b=e.target.closest('button');if(!b)return;b.classList.add('busy');await gPost(b.textContent);b.classList.remove('busy')};
 async function sendChat(){const i=$('chatIn'),t=i.value;if(!t.trim())return;i.value='';if(!await gPost(t))i.value=t}
