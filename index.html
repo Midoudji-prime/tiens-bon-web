@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr" data-theme="dark"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>Tiens Bon</title>
+<title>Ascend</title>
 <meta name="theme-color" content="#0b1815">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tiens Bon">
+<meta name="apple-mobile-web-app-title" content="Ascend">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -33,6 +33,9 @@ html.web .native{display:none!important}
 .bar{height:8px;border-radius:8px;background:rgba(255,255,255,.18);margin-top:6px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--coral);border-radius:8px;transition:width .6s}
 .badge{display:inline-block;margin-top:12px;padding:5px 12px;border-radius:99px;background:var(--coral);color:#1a0d08;font-weight:700;font-size:14px}
+.mlg{position:absolute;left:14px;right:14px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.mlg span{display:inline-flex;align-items:center;gap:5px;background:rgba(5,18,15,.72);color:#fff4e6;border-radius:99px;padding:3px 9px 3px 4px;font-size:12px;font-weight:600;white-space:nowrap}
+.mlg i{width:14px;height:14px;border-radius:50%;display:inline-block}
 .mtn{display:block;width:calc(100% + 44px);margin:14px -22px 0;aspect-ratio:360/150;height:auto}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
@@ -133,7 +136,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}.breath{animation-duration:20s}}
 </style></head><body>
 <main class="wrap">
-<div class="install" id="install" hidden><b>Installe Tiens Bon sur ton iPhone</b>Dans Safari, touche le bouton Partager (le carré avec une flèche), puis « Sur l'écran d'accueil ». Ouvre ensuite l'appli depuis la nouvelle icône : tes données y seront gardées.</div>
+<div class="install" id="install" hidden><b>Installe Ascend sur ton iPhone</b>Dans Safari, touche le bouton Partager (le carré avec une flèche), puis « Sur l'écran d'accueil ». Ouvre ensuite l'appli depuis la nouvelle icône : tes données y seront gardées.</div>
 
 <section id="setup" class="hero setup" hidden>
   <h1>Ton compteur personnel</h1>
@@ -154,6 +157,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
     <div class="next"><span id="nextL">Prochain palier</span><span id="nextR"></span></div>
     <div class="bar"><i id="barI"></i></div>
     <svg class="mtn" id="mtn" viewBox="0 0 360 150" aria-hidden="true"></svg>
+    <div class="mlg" id="mlg"></div>
   </section>
 
   <div class="stats">
@@ -255,7 +259,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
         <h3>Sauvegarder ou transférer mes données</h3>
         <button class="b-ghost" id="bExp" style="width:100%">Copier mes données</button>
         <textarea id="expTxt" readonly hidden style="min-height:80px"></textarea>
-        <textarea id="impTxt" placeholder="Pour importer : colle ici des données copiées depuis une autre version de Tiens Bon" style="min-height:80px"></textarea>
+        <textarea id="impTxt" placeholder="Pour importer : colle ici des données copiées depuis une autre version d'Ascend" style="min-height:80px"></textarea>
         <button class="b-ghost" id="bImp" style="width:100%">Importer</button>
         <h3>Groupe</h3>
         <label class="chk native"><input type="checkbox" id="liveOn" checked>Alertes instantanées (veille d'équipe)</label>
@@ -381,8 +385,32 @@ function drawMtn(days){
   let front='M0,150 ';for(let x=0;x<=360;x+=4)front+=`L${x},${ridge(x).toFixed(1)} `;front+='L360,150Z';
   const flags=MS.map(m=>{const x=16+326*pos(m.d),y=ridge(x),ok=days>=m.d;
     return `<line x1="${x}" y1="${y}" x2="${x}" y2="${y-15}" stroke="${ok?'#fff4e6':'rgba(255,244,230,.35)'}" stroke-width="1.4"/><path d="M${x},${y-15} l9,3.5 l-9,3.5z" fill="${ok?'#ff6b4a':'rgba(255,244,230,.25)'}"/>`}).join('');
+  const team=mtnTeam(days);
   const cx=16+326*pos(days),cy=ridge(cx)-5;
-  $('mtn').innerHTML=`<circle cx="250" cy="34" r="22" fill="#ffb38a" opacity=".5"/><path d="${back}" fill="#123a33" opacity=".7"/><path d="${front}" fill="#0a221e"/>${flags}<circle cx="${cx}" cy="${cy}" r="5.5" fill="#fff4e6" stroke="#ff6b4a" stroke-width="2.5"/>`;
+  const me=team.length?'':`<circle cx="${cx}" cy="${cy}" r="5.5" fill="#fff4e6" stroke="#ff6b4a" stroke-width="2.5"/>`;
+  $('mtn').innerHTML=`<circle cx="250" cy="34" r="22" fill="#ffb38a" opacity=".5"/><path d="${back}" fill="#123a33" opacity=".7"/><path d="${front}" fill="#0a221e"/>${flags}${me}${team.map(t=>t.svg).join('')}`;
+  $('mlg').innerHTML=team.map(t=>`<span><i style="background:${t.col}"></i>${esc(t.name)} · ${t.days} j</span>`).join('');
+}
+const AVC=['#7fd3c0','#ffd27a','#b9a6ff','#8ec5ff','#ff9fb2','#c8e68a','#f7b267','#9be7ff'];
+function hashC(s){let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))|0;return AVC[Math.abs(h)%AVC.length]}
+/* membres du groupe placés sur la montagne selon leurs jours */
+function mtnTeam(myDays){
+  let mem={},uid='',sos=new Set();
+  try{if(!G.code)return [];mem=G.mem.v||{};uid=G.uid;sos=gSosActive()}catch(e){return []}
+  const now=Date.now();
+  const list=Object.keys(mem).map(k=>{const m=mem[k];if(!m||typeof m.start!=='number')return null;
+    const d=k===uid?myDays:Math.floor(Math.max(0,now-m.start)/D);const name=String(m.name||'?');
+    return {k,name,days:d,me:k===uid,col:k===uid?'#ff6b4a':hashC(k),x:16+326*pos(d),sos:sos.has(k)}}).filter(Boolean);
+  if(!list.some(t=>t.me))return [];
+  list.sort((a,b)=>a.x-b.x||(a.me?1:-1));
+  let lastX=-99,stack=0;
+  return list.map(t=>{
+    stack=Math.abs(t.x-lastX)<13?stack+1:0;if(!stack)lastX=t.x;
+    const y=ridge(t.x)-9-stack*15,ini=esc((t.name.trim()[0]||'?').toUpperCase());
+    const ring=t.sos?`<circle cx="${t.x}" cy="${y}" r="10.5" fill="none" stroke="#ff6b4a" stroke-width="2"><animate attributeName="opacity" values="1;.2;1" dur="1.4s" repeatCount="indefinite"/></circle>`:'';
+    t.svg=`${ring}<circle cx="${t.x}" cy="${y}" r="7.5" fill="${t.col}" stroke="${t.me?'#fff4e6':'#0a221e'}" stroke-width="${t.me?2:1.5}"/><text x="${t.x}" y="${y+3}" text-anchor="middle" font-size="9" font-weight="800" font-family="system-ui,sans-serif" fill="#0b1815">${ini}</text>`;
+    if(t.me)t.name='Toi';
+    return t});
 }
 
 function tick(){
@@ -673,7 +701,7 @@ function gPause(){G.live=false;gClose()}
 /* affichage */
 function gRender(){
   const has=!!G.code;$('gJoinBox').hidden=has;$('gBox').hidden=!has;$('chatCard').hidden=!has;
-  if(!has){if(!$('gName').value)$('gName').value=G.name;return}
+  if(!has){if(!$('gName').value)$('gName').value=G.name;if(S)drawMtn(Math.floor((Date.now()-S.start)/D));return}
   $('gCode').textContent=fmtCode(G.code);
   const now=Date.now(),today=dkey(now),mem=G.mem.v||{},sosNow=gSosActive();
   const rows=Object.keys(mem).map(uid=>{const m=mem[uid];if(!m||typeof m.start!=='number')return null;
@@ -681,6 +709,7 @@ function gRender(){
     .sort((a,b)=>b.days-a.days||b.best-a.best);
   $('gList').innerHTML=rows.length?rows.map((r,i)=>`<li class="${r.uid===G.uid?'me':''}"><span class="rk">${i+1}</span><div class="who"><b>${esc(r.name)}${r.uid===G.uid?' (toi)':''}${sosNow.has(r.uid)?'<span class="tag">SOS</span>':''}</b><small>Record ${r.best} j · ${r.ok?'<span class="ok">journée validée</span>':'pas encore validée'}</small></div><span class="gd">${r.days}<small>j</small></span></li>`).join('')
     :'<li><span></span><div class="who"><small>Chargement du classement…</small></div><span></span></li>';
+  if(S)drawMtn(Math.floor((Date.now()-S.start)/D));
 }
 function fmtT(ts){const d=new Date(+ts||0),now=new Date();const hm=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
   return d.toDateString()===now.toDateString()?hm:d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' '+hm}
@@ -720,7 +749,7 @@ function gEvent(type){
 function liveUi(){if(!N||!N.isLive){$('liveOn').closest('label').hidden=true;return}
   $('liveOn').checked=N.isLive();let ex=true;try{ex=N.batteryExempt()}catch(e){}$('batBtn').hidden=ex||!G.code}
 $('liveOn').onchange=()=>{if(!N||!N.setLive)return;N.setLive($('liveOn').checked);toast($('liveOn').checked?'Alertes instantanées activées.':'Alertes instantanées désactivées. Vérification toutes les 15 min environ.')};
-$('batBtn').onclick=()=>{try{N.askBatteryExemption()}catch(e){toast("Ouvre Paramètres, Applis, Tiens Bon, Batterie, puis choisis « Sans restriction ».")}};
+$('batBtn').onclick=()=>{toast('Touche « Batterie », puis choisis « Sans restriction ».');try{N.askBatteryExemption()}catch(e){toast("Ouvre Paramètres, Applis, Ascend, Batterie, puis choisis « Sans restriction ».")}};
 liveUi();
 $('sosShare').checked=kv.get('sos_share')!=='0';$('sosShare').onchange=()=>kv.set('sos_share',$('sosShare').checked?'1':'0');
 $('ckShare').checked=kv.get('ck_share')!=='0';$('ckShare').onchange=()=>kv.set('ck_share',$('ckShare').checked?'1':'0');
@@ -746,7 +775,7 @@ async function gEnter(code,isNew){
 }
 $('gCreate').onclick=()=>gEnter(genCode(),true);
 $('gJoin').onclick=()=>{const c=normCode($('gCodeIn').value);if(c.length!==8){toast('Le code fait 8 caractères.');return}gEnter(c,false)};
-$('gShare').onclick=()=>{const t=`Rejoins mon groupe sur Tiens Bon ! Code : ${fmtCode(G.code)}`;
+$('gShare').onclick=()=>{const t=`Rejoins mon groupe sur Ascend ! Code : ${fmtCode(G.code)}`;
   if(N&&N.share){try{N.share(t);return}catch(e){}}
   if(navigator.share){navigator.share({text:t}).catch(()=>{});return}
   try{navigator.clipboard.writeText(t).then(()=>toast('Invitation copiée. Colle-la dans WhatsApp.'),()=>toast(t))}catch(e){toast(t)}};

@@ -1,6 +1,6 @@
-# Tiens Bon – version web (iPhone)
+# Ascend – version web (iPhone)
 
-Version installable de l'appli Tiens Bon, pour les iPhone (et tout navigateur).
+Version installable de l'appli Ascend, pour les iPhone (et tout navigateur).
 
 ## Installer sur iPhone
 
