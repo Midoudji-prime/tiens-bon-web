@@ -1,6 +1,6 @@
 // Tiens Bon : fonctionnement hors ligne.
 // Réseau d'abord (pour récupérer les mises à jour), copie locale si pas de réseau.
-const CACHE = 'ascend-v2';
+const CACHE = 'ascend-v3';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

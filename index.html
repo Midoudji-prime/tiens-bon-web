@@ -112,6 +112,11 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .who small{color:var(--mute);font-size:13px}
 .gd{font:800 30px/1 Archivo,sans-serif;white-space:nowrap}.gd small{font-size:14px;margin-left:2px;color:var(--mute)}
 .code{font:800 26px/1 Archivo,sans-serif;letter-spacing:.06em}
+.gtabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;margin-bottom:4px}
+.gtabs button{flex:none;min-height:40px;border-radius:99px;padding:6px 14px;font-size:14px;font-weight:700;background:var(--soft);color:var(--ink)}
+.gtabs button.on{background:var(--teal);color:#fff}
+.gtabs button.add{background:transparent;border:1.5px dashed var(--line);color:var(--mute)}
+.glabel{font:800 20px/1.2 Archivo,sans-serif}
 .ok{color:var(--teal)}
 .chat{max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px 8px}
 .msg{max-width:85%;background:var(--soft);border-radius:16px 16px 16px 4px;padding:8px 12px;align-self:flex-start}
@@ -173,16 +178,22 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   </div>
 
   <section class="card" id="gCard">
-    <h2>Mon groupe</h2>
+    <h2>Mes groupes</h2>
+    <div class="gtabs" id="gTabs" hidden></div>
     <div id="gJoinBox">
       <p class="hint" style="margin:0 0 10px">Compare ta progression avec tes potes et soutenez-vous. Seuls ton pseudo, tes jours, ton record et ta validation du jour sont partagés.</p>
       <label for="gName" style="font-size:14px;font-weight:700">Ton pseudo</label>
       <input id="gName" maxlength="24" placeholder="Ex. Merch" style="margin:6px 0 10px">
+      <label for="gLabelIn" style="font-size:14px;font-weight:700">Nom du groupe <span style="font-weight:400;color:var(--mute)">(visible seulement par toi)</span></label>
+      <input id="gLabelIn" maxlength="30" placeholder="Ex. Les potes ISEN" style="margin:6px 0 10px">
       <button class="b-main" id="gCreate" style="width:100%">Créer un groupe</button>
       <p class="hint" style="text-align:center;margin:10px 0">ou rejoins celui d'un pote</p>
       <div class="send" style="margin-top:0"><input id="gCodeIn" maxlength="9" placeholder="Code (ex. K7PX-9QMD)" autocapitalize="characters"><button class="b-ghost" id="gJoin" style="background:var(--teal);color:#fff;border:0">Rejoindre</button></div>
+      <button class="link" id="gCancel" style="width:100%;margin-top:6px" hidden>Annuler</button>
     </div>
     <div id="gBox" hidden>
+      <div class="row" style="margin-bottom:2px"><div class="glabel" id="gLabel"></div><button class="link" id="gRen">Renommer</button></div>
+      <div class="send" id="gRenRow" hidden style="margin:4px 0 8px"><input id="gRenIn" maxlength="30" placeholder="Nouveau nom"><button class="b-ghost" id="gRenOk" style="background:var(--teal);color:#fff;border:0">OK</button></div>
       <div class="row" style="margin-bottom:6px"><div><span class="hint" style="margin:0">Code du groupe</span><div class="code" id="gCode"></div></div><button class="link" id="gShare">Inviter</button></div>
       <ul class="glist" id="gList"></ul>
       <p class="hint" id="gStat"></p>
@@ -267,7 +278,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
         <button class="b-ghost native" id="batBtn" style="width:100%" hidden>Autoriser l'appli en arrière-plan</button>
         <label class="chk"><input type="checkbox" id="sosShare" checked>Prévenir mon groupe quand j'ouvre le SOS</label>
         <label class="chk"><input type="checkbox" id="ckShare" checked>Annoncer au groupe quand je valide ma journée</label>
-        <button class="b-ghost" id="gLeave" style="width:100%">Quitter le groupe</button>
+        <button class="b-ghost" id="gLeave" style="width:100%">Quitter le groupe affiché</button>
         <h3>Recommencer</h3>
       </div>
       <button class="b-ghost" id="bReset" style="width:100%;margin-top:8px;color:var(--coral)">Tout effacer et recommencer</button>
@@ -609,7 +620,7 @@ $('bImp').onclick=()=>{let o=null;try{o=norm(JSON.parse($('impTxt').value.trim()
 const FB={key:'AIzaSyA8Rm8QBG4N_LYDRP6Ll2h1qkczeGtsaik',db:'https://tiens-bon-7d290-default-rtdb.europe-west1.firebasedatabase.app'};
 const QUICK=["Je galère, envoyez de la force","Encore un jour de tenu","Courage les gars","Qui a validé sa journée ?","On lâche rien"];
 const kv={get:k=>{try{return (N&&N.getItem?N.getItem(k):localStorage.getItem(k))||''}catch(e){return ''}},set:(k,v)=>{try{N&&N.setItem?N.setItem(k,v||''):localStorage.setItem(k,v||'')}catch(e){}}};
-const G={code:kv.get('g_code'),name:kv.get('g_name'),uid:kv.get('g_uid'),rt:kv.get('g_rt'),tok:'',exp:0,mem:{v:{}},msg:{v:{}},live:false,firstChat:true};
+const G={codes:(kv.get('g_codes')||kv.get('g_code')).split(',').filter(Boolean),labels:(()=>{try{return JSON.parse(kv.get('g_labels')||'{}')}catch(e){return {}}})(),adding:false,code:kv.get('g_code'),name:kv.get('g_name'),uid:kv.get('g_uid'),rt:kv.get('g_rt'),tok:'',exp:0,mem:{v:{}},msg:{v:{}},live:false,firstChat:true};
 let netSeq=0;const netCbs={};
 window.__netCb=(id,code,body)=>{const f=netCbs[id];delete netCbs[id];if(f)f(code,body)};
 function http(method,url,body,ctype){return new Promise(res=>{
@@ -631,6 +642,10 @@ async function token(){
   G.tok=r.json.idToken;G.rt=r.json.refreshToken;G.uid=r.json.localId;G.exp=Date.now()+(+r.json.expiresIn||3600)*1000;
   kv.set('g_rt',G.rt);kv.set('g_uid',G.uid);return G.tok;
 }
+if(G.code&&!G.codes.includes(G.code))G.codes.push(G.code);
+if(!G.code&&G.codes.length)G.code=G.codes[0];
+function gSaveList(){kv.set('g_labels',JSON.stringify(G.labels));kv.set('g_code',G.code||'');kv.set('g_codes',G.codes.join(','))}
+const gLabelOf=c=>G.labels[c]||('Groupe '+c.slice(0,4));
 const dbUrl=(path,tok,extra)=>`${FB.db}/${path}.json?auth=${encodeURIComponent(tok)}${extra||''}`;
 const fmtCode=c=>c.slice(0,4)+'-'+c.slice(4);
 const normCode=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -641,13 +656,16 @@ function gErr(e){gStatus(e&&e.message==='offline'?'Hors ligne : la progression d
 function mySummary(){const now=Date.now(),el=Math.max(0,now-S.start);
   return {name:G.name.slice(0,24),start:S.start,best:Math.max(S.best,el),checked:S.checkins[S.checkins.length-1]||'',urges:S.urges,updated:now}}
 async function gPublish(){
-  if(!G.code||!S)return;
-  try{const t=await token();const r=await http('PUT',dbUrl(`groups/${G.code}/members/${G.uid}`,t),JSON.stringify(mySummary()));
-    if(r.code!==200)gStatus('Mise à jour du groupe refusée ('+r.code+').');else{gStatus('');gAnnounce()}}catch(e){gErr(e)}
+  if(!G.codes.length||!S)return;
+  try{const t=await token(),body=JSON.stringify(mySummary());let bad=0;
+    for(const c of G.codes){const r=await http('PUT',dbUrl(`groups/${c}/members/${G.uid}`,t),body);if(r.code!==200)bad=r.code}
+    if(bad)gStatus('Mise à jour du groupe refusée ('+bad+').');else{gStatus('');gAnnounce()}}catch(e){gErr(e)}
 }
-async function gPost(text,type){
-  text=String(text||'').trim().slice(0,500);if(!text||!G.code)return false;
-  try{const t=await token();const r=await http('POST',dbUrl(`groups/${G.code}/messages`,t),JSON.stringify({uid:G.uid,name:G.name,text,ts:Date.now(),type:type||'chat'}));
+async function gPostAll(text,type){let ok=false;for(const c of G.codes)ok=(await gPost(text,type,c))||ok;return ok}
+async function gPost(text,type,code){
+  code=code||G.code;
+  text=String(text||'').trim().slice(0,500);if(!text||!code)return false;
+  try{const t=await token();const r=await http('POST',dbUrl(`groups/${code}/messages`,t),JSON.stringify({uid:G.uid,name:G.name,text,ts:Date.now(),type:type||'chat'}));
     if(r.code===200)return true;toast("Message non envoyé.");}catch(e){toast("Pas de réseau : message non envoyé.")}
   return false;
 }
@@ -655,7 +673,7 @@ function gAnnounce(){
   if(!S)return;const days=Math.floor((Date.now()-S.start)/D);let last=+kv.get('g_ann')||0;
   if(days<last){last=0;kv.set('g_ann','0')}
   const m=[...MS].reverse().find(x=>x.d<=days);
-  if(m&&m.d>last&&days-m.d<2){kv.set('g_ann',String(m.d));gPost(`${G.name} vient d'atteindre le palier ${m.n} !`,'milestone')}
+  if(m&&m.d>last&&days-m.d<2){kv.set('g_ann',String(m.d));gPostAll(`${G.name} vient d'atteindre le palier ${m.n} !`,'milestone')}
   else if(m&&m.d>last)kv.set('g_ann',String(m.d));
 }
 
@@ -700,8 +718,12 @@ function gPause(){G.live=false;gClose()}
 
 /* affichage */
 function gRender(){
-  const has=!!G.code;$('gJoinBox').hidden=has;$('gBox').hidden=!has;$('chatCard').hidden=!has;
-  if(!has){if(!$('gName').value)$('gName').value=G.name;if(S)drawMtn(Math.floor((Date.now()-S.start)/D));return}
+  const has=!!G.code,adding=!has||G.adding;
+  $('gJoinBox').hidden=!adding;$('gBox').hidden=!has||adding;$('chatCard').hidden=!has||adding;$('gCancel').hidden=!has;
+  $('gTabs').hidden=!has;
+  if(has)$('gTabs').innerHTML=G.codes.map(c=>`<button data-c="${esc(c)}" class="${c===G.code&&!G.adding?'on':''}">${esc(gLabelOf(c))}</button>`).join('')+`<button class="add" data-add="1">+ Groupe</button>`;
+  if(adding){if(!$('gName').value)$('gName').value=G.name;if(S)drawMtn(Math.floor((Date.now()-S.start)/D));return}
+  $('gLabel').textContent=gLabelOf(G.code);
   $('gCode').textContent=fmtCode(G.code);
   const now=Date.now(),today=dkey(now),mem=G.mem.v||{},sosNow=gSosActive();
   const rows=Object.keys(mem).map(uid=>{const m=mem[uid];if(!m||typeof m.start!=='number')return null;
@@ -728,9 +750,9 @@ function gChat(){
     :'<p class="hint">Aucun message pour l\'instant. Lance la discussion !</p>';
   if(near||G.firstChat){box.scrollTop=box.scrollHeight;if(ms.length)G.firstChat=false}
   if(ms.length&&G.live&&!document.hidden){
-    const last=kv.get('n_last');
+    const nk='n_last_'+G.code,last=kv.get(nk)||kv.get('n_last');
     if(last){const s=ms.find(({k,m})=>k>last&&m.type==='sos'&&m.uid!==G.uid);if(s)toast(`${s.m.name} a besoin de soutien. Envoie-lui un message !`)}
-    kv.set('n_last',ms[ms.length-1].k);
+    kv.set(nk,ms[ms.length-1].k);
   }
   gRender();
 }
@@ -739,15 +761,15 @@ $('chatList').onclick=e=>{const b=e.target.closest('button[data-sos]');if(!b)ret
   b.classList.add('busy');gPost(o[Math.floor(Math.random()*o.length)]).then(()=>{b.classList.remove('busy');b.textContent='Soutien envoyé'})};
 /* événements partagés avec le groupe */
 function gEvent(type){
-  if(!G.code||!S)return false;
+  if(!G.codes.length||!S)return false;
   const days=Math.floor((Date.now()-S.start)/D);
-  if(type==='sos'){if(kv.get('sos_share')==='0')return false;gPost(`${G.name} traverse une envie forte. Envoyez-lui de la force !`,'sos');return true}
-  if(type==='sos_ok'){if(kv.get('sos_share')==='0')return false;gPost(`${G.name} a tenu bon face à l'envie.`,'sos_ok');return true}
-  if(type==='checkin'){if(kv.get('ck_share')==='0')return false;gPost(`${G.name} a validé sa journée (jour ${days}).`,'checkin');return true}
+  if(type==='sos'){if(kv.get('sos_share')==='0')return false;gPostAll(`${G.name} traverse une envie forte. Envoyez-lui de la force !`,'sos');return true}
+  if(type==='sos_ok'){if(kv.get('sos_share')==='0')return false;gPostAll(`${G.name} a tenu bon face à l'envie.`,'sos_ok');return true}
+  if(type==='checkin'){if(kv.get('ck_share')==='0')return false;gPostAll(`${G.name} a validé sa journée (jour ${days}).`,'checkin');return true}
   return false;
 }
 function liveUi(){if(!N||!N.isLive){$('liveOn').closest('label').hidden=true;return}
-  $('liveOn').checked=N.isLive();let ex=true;try{ex=N.batteryExempt()}catch(e){}$('batBtn').hidden=ex||!G.code}
+  $('liveOn').checked=N.isLive();let ex=true;try{ex=N.batteryExempt()}catch(e){}$('batBtn').hidden=ex||!G.codes.length}
 $('liveOn').onchange=()=>{if(!N||!N.setLive)return;N.setLive($('liveOn').checked);toast($('liveOn').checked?'Alertes instantanées activées.':'Alertes instantanées désactivées. Vérification toutes les 15 min environ.')};
 $('batBtn').onclick=()=>{toast('Touche « Batterie », puis choisis « Sans restriction ».');try{N.askBatteryExemption()}catch(e){toast("Ouvre Paramètres, Applis, Ascend, Batterie, puis choisis « Sans restriction ».")}};
 liveUi();
@@ -755,6 +777,17 @@ $('sosShare').checked=kv.get('sos_share')!=='0';$('sosShare').onchange=()=>kv.se
 $('ckShare').checked=kv.get('ck_share')!=='0';$('ckShare').onchange=()=>kv.set('ck_share',$('ckShare').checked?'1':'0');
 
 /* actions */
+function gSwitch(code){
+  if(code===G.code&&!G.adding)return;
+  gPause();G.adding=false;G.code=code;G.mem.v={};G.msg.v={};G.firstChat=true;gSaveList();gRender();
+  if(!document.hidden)gResume();
+}
+$('gTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.add){G.adding=true;$('gLabelIn').value='';$('gCodeIn').value='';gRender();return}
+  gSwitch(b.dataset.c)};
+$('gCancel').onclick=()=>{G.adding=false;gRender()};
+$('gRen').onclick=()=>{$('gRenRow').hidden=!$('gRenRow').hidden;$('gRenIn').value=G.labels[G.code]||'';if(!$('gRenRow').hidden)$('gRenIn').focus()};
+$('gRenOk').onclick=()=>{const v=$('gRenIn').value.trim().slice(0,30);if(v)G.labels[G.code]=v;else delete G.labels[G.code];gSaveList();$('gRenRow').hidden=true;gRender()};
 async function gEnter(code,isNew){
   const name=$('gName').value.trim().slice(0,24);
   if(!name){toast('Choisis un pseudo d\'abord.');$('gName').focus();return}
@@ -764,8 +797,12 @@ async function gEnter(code,isNew){
     const t=await token();
     if(!isNew){const r=await http('GET',dbUrl(`groups/${code}/members`,t,'&shallow=true'));
       if(r.code!==200||!r.json||!Object.keys(r.json).length){toast('Groupe introuvable. Vérifie le code.');return}}
-    G.name=name;G.code=code;G.mem.v={};G.msg.v={};G.firstChat=true;
-    kv.set('g_name',name);kv.set('g_code',code);kv.set('g_ann',String(([...MS].reverse().find(x=>x.d<=Math.floor((Date.now()-S.start)/D))||{d:0}).d));
+    if(G.codes.includes(code)){gSwitch(code);toast('Tu es déjà dans ce groupe.');return}
+    gPause();
+    G.name=name;G.code=code;G.adding=false;G.mem.v={};G.msg.v={};G.firstChat=true;
+    if(!G.codes.length)kv.set('g_ann',String(([...MS].reverse().find(x=>x.d<=Math.floor((Date.now()-S.start)/D))||{d:0}).d));
+    G.codes.push(code);const lab=$('gLabelIn').value.trim().slice(0,30);if(lab)G.labels[code]=lab;
+    kv.set('g_name',name);gSaveList();
     await gPublish();
     gRender();gResume();liveUi();
     gPost(isNew?`${name} a créé le groupe. Bienvenue !`:`${name} a rejoint le groupe.`,'info');
@@ -781,9 +818,11 @@ $('gShare').onclick=()=>{const t=`Rejoins mon groupe sur Ascend ! Code : ${fmtCo
   try{navigator.clipboard.writeText(t).then(()=>toast('Invitation copiée. Colle-la dans WhatsApp.'),()=>toast(t))}catch(e){toast(t)}};
 $('gLeave').onclick=async()=>{
   if(!G.code){toast("Tu n'es dans aucun groupe.");return}
-  const code=G.code;await gPost(`${G.name} a quitté le groupe.`,'info');
+  const code=G.code,lab=gLabelOf(code);await gPost(`${G.name} a quitté le groupe.`,'info',code);
   try{const t=await token();await http('DELETE',dbUrl(`groups/${code}/members/${G.uid}`,t))}catch(e){}
-  gPause();G.code='';kv.set('g_code','');G.mem.v={};G.msg.v={};gRender();toast('Tu as quitté le groupe.')};
+  gPause();G.codes=G.codes.filter(c=>c!==code);delete G.labels[code];G.code=G.codes[0]||'';G.adding=false;
+  G.mem.v={};G.msg.v={};G.firstChat=true;gSaveList();gRender();if(G.code&&!document.hidden)gResume();
+  toast(`Tu as quitté « ${lab} ».`)};
 $('quick').innerHTML=QUICK.map(q=>`<button>${esc(q)}</button>`).join('');
 $('quick').onclick=async e=>{const b=e.target.closest('button');if(!b)return;b.classList.add('busy');await gPost(b.textContent);b.classList.remove('busy')};
 async function sendChat(){const i=$('chatIn'),t=i.value;if(!t.trim())return;i.value='';if(!await gPost(t))i.value=t}
